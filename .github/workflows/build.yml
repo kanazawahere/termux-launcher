@@ -2,6 +2,8 @@ name: build-apk
 on:
   push: { branches: [main] }
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -13,7 +15,16 @@ jobs:
       - run: yes | sdkmanager "platforms;android-34" "build-tools;34.0.0" >/dev/null 2>&1 || true
       - uses: gradle/actions/setup-gradle@v4
       - run: gradle assembleDebug --no-daemon --stacktrace
+      - run: cp app/build/outputs/apk/debug/app-debug.apk termux-launcher.apk
       - uses: actions/upload-artifact@v4
         with:
           name: termux-launcher-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: termux-launcher.apk
+      # Stable login-free mobile download:
+      #   https://github.com/kanazawahere/termux-launcher/releases/latest/download/termux-launcher.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: termux-launcher (latest debug build)
+          files: termux-launcher.apk
+          make_latest: true
